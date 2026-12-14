@@ -1,0 +1,142 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>28 (Irupathiyettu)</title>
+<meta name="claude:search" content="Play the Kerala trick-taking card game 28 (Irupathiyettu) against three computer players, with a computer partner opposite you. Bid, place a hidden trump card and win tricks. Similar to Twenty-Eight, Belote or Bridge.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#ece6d6;--ink:#1f2420;--felt:#15463f;--felt2:#0d302b;--card:#faf5e8;--red:#b3261e;--acc:#e9a83a;--mut:#5f645b;--panel:#f7f2e5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101311;--ink:#ece6d6;--mut:#a0a396;--panel:#1b201c}}
+:root[data-theme="dark"]{--bg:#101311;--ink:#ece6d6;--mut:#a0a396;--panel:#1b201c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:10px}
+#top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
+h1{font:700 22px Georgia,serif;margin:0}
+#score{font-weight:600}#stat{color:var(--mut);font-size:14px;margin-bottom:8px}
+#table{background:radial-gradient(var(--felt),var(--felt2));border-radius:18px;padding:10px;display:grid;grid-template-columns:1fr 2fr 1fr;grid-template-areas:"n n n" "w c e";gap:8px;color:#efe8d4;min-height:300px}
+.seat{text-align:center;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border-radius:12px;border:2px solid transparent}
+.seat.turn{border-color:var(--acc)}.seat em{font-style:normal;color:var(--acc);min-height:1.2em}
+#s2{grid-area:n}#s1{grid-area:w;justify-content:center}#s3{grid-area:e;justify-content:center}#center{grid-area:c;display:grid;grid-template:1fr 1fr 1fr/1fr 1fr 1fr;place-items:center}
+#t2{grid-area:1/2}#t1{grid-area:2/1}#t3{grid-area:2/3}#t0{grid-area:3/2}
+.back{display:inline-block;width:14px;height:22px;margin:0 1px;border-radius:3px;background:repeating-linear-gradient(45deg,#8a2f2f,#8a2f2f 3px,#a63f3f 3px,#a63f3f 6px);border:1px solid #f3e9d0}
+.card{width:clamp(38px,11vw,56px);aspect-ratio:5/7;background:var(--card);color:#1a1a1a;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 clamp(15px,4.5vw,22px)/1.05 Georgia,serif;box-shadow:0 1px 3px #0007}
+.card.r{color:var(--red)}.card i{font-style:normal}
+#hand{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:12px}
+#hand button{background:none;border:0;padding:0;cursor:pointer;border-radius:8px}
+#hand button:focus-visible,.b:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#hand button:disabled{cursor:default}#hand button:disabled .card{opacity:.4}
+#hand button:not(:disabled):hover .card{transform:translateY(-6px)}
+#panel{background:var(--panel);border-radius:14px;padding:10px 12px;margin-top:10px;min-height:84px}
+#msg{margin:0 0 8px;font-weight:500}
+.b{font:600 15px system-ui;border:2px solid var(--felt);background:transparent;color:var(--ink);border-radius:9px;padding:7px 12px;margin:3px 3px 3px 0;cursor:pointer}
+.b:hover{background:var(--felt);color:#fff}.b.p{background:var(--acc);border-color:var(--acc);color:#1a1a1a}
+.sub{font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){#hand .card{transition:transform .12s}}
+</style></head><body><main>
+<div id="top"><h1>28 · Irupathiyettu</h1><div id="score"></div></div>
+<div id="stat"></div>
+<section id="table"><div class="seat" id="s2"></div><div class="seat" id="s1"></div>
+<div id="center"><div id="t2"></div><div id="t1"></div><div id="t3"></div><div id="t0"></div></div><div class="seat" id="s3"></div></section>
+<div id="hand"></div>
+<section id="panel"><p id="msg"></p><div id="ctl"></div></section>
+<p class="sub">Dealing, bidding and play go anticlockwise. Partners sit opposite: You and Partner vs West and East. First to <label><select id="tg"><option value="6">6 points</option><option value="7">7 points (final)</option></select></label></p>
+</main><script>
+const $=i=>document.getElementById(i),SU='♠♥♦♣',RK=['7','8','Q','K','10','A','9','J'],PT=[0,0,0,0,1,1,2,3],NM=['You','West','Partner','East'],TN=['You & Partner','West & East'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tm=s=>s%2,pts=c=>PT[c.r],asc=a=>a.slice().sort((x,y)=>x.r-y.r);
+let S={score:[0,0],dealer:3,hands:[[],[],[],[]],trick:[],pts:[0,0],tk:[0,0],tks:[0,0,0,0],lab:[]},wc=null,wp=null;
+const msg=t=>$('msg').textContent=t,ask=h=>new Promise(r=>{$('ctl').innerHTML=h;wc=r});
+const sc=c=>`<div class="card ${c.s==1||c.s==2?'r':''}"><b>${RK[c.r]}</b><i>${SU[c.s]}</i></div>`;
+const led=()=>S.trick.length?S.trick[0].card.s:null,voidIn=s=>led()!=null&&!S.hands[s].some(c=>c.s==led());
+const canAsk=s=>S.trump!=null&&S.tcard&&!S.revealed&&s!=S.bidder&&voidIn(s),canRev=s=>S.trump!=null&&S.tcard&&!S.revealed&&s==S.bidder&&voidIn(s)&&led()!=S.trump;
+const qOk=()=>!S.thani&&S.bid<20&&!S.quote&&S.bidder!=null&&S.hands[0].length>=2;
+function settle(w,p,line){S.score[w]+=p;let end='';if(S.score.some(x=>x>=S.target)){S.over=true;end=S.score[0]>=S.target?' You win the match!':' The computer team wins the match.'}render();msg(`${line} ${TN[w]} +${p}.${end}`);ask(`<button class="b p" data-v="1">${S.over?'New match':'Next deal'}</button>`).then(()=>{$('ctl').innerHTML='';newDeal()})}
+async function callQuote(){$('ctl').innerHTML='';const T=tm(S.bidder),maru=T==0,ty=maru?'Maru COT':'COT',rt=maru?1-T:T,resp=maru?(S.bidder+1)%4:S.bidder,hh=S.hands[resp].concat(resp==S.bidder&&S.tcard?[S.tcard]:[]),acc=hh.length>=2&&hh.every(c=>c.r>=6);
+ msg(`You call ${ty}: can ${TN[rt]} win every remaining trick?`);await sleep(1400);
+ if(acc){S.quote={type:ty,team:rt};msg(`${NM[resp]} accepts the ${ty}. ${TN[rt]} must win every remaining trick.`);setCtl()}
+ else{wp=null;settle(maru?1-T:T,maru?2:1,`${NM[resp]} rejects the ${ty}.`)}}
+function callTrump(p){S.revealed=true;S.hands[S.bidder].push(S.tcard);S.tcard=null;S.mustTr=p}
+function legal(s){const h=S.hands[s],tr=S.trump,l=led();
+ if(l!=null){if(S.mustTr==s){const k=h.filter(c=>c.s==tr);if(k.length)return k}
+  const f=h.filter(c=>c.s==l);if(f.length)return f;
+  if(s==S.bidder&&tr!=null&&!S.revealed&&l!=tr){const n=h.filter(c=>c.s!=tr);if(n.length)return n}return h}
+ if(s==S.bidder&&tr!=null&&!S.revealed){const n=h.filter(c=>c.s!=tr);if(n.length)return n}return h}
+function winner(){let b=S.trick[0];for(const t of S.trick.slice(1)){const a=t.card,c=b.card,at=t.tr&&a.s==S.trump,bt=b.tr&&c.s==S.trump;if(at&&!bt||(at==bt&&a.s==c.s&&a.r>c.r))b=t}return b.seat}
+function render(){
+ for(const s of[1,2,3]){const e=$('s'+s);e.classList.toggle('turn',S.turn==s);e.innerHTML=`<b>${NM[s]}${S.bidder==s?' (bidder)':''}</b><span>${'<u class="back"></u>'.repeat(S.hands[s].length)}${S.tcard&&S.bidder==s?' <u class="back" title="face-down trump card"></u>':''}</span><em>${S.lab[s]||''}</em>`}
+ for(let s=0;s<4;s++){const t=S.trick.find(t=>t.seat==s);$('t'+s).innerHTML=t?sc(t.card):''}
+ const L=wp?(S.pk?S.hands[0]:legal(0)):[],h=S.hands[0].slice().sort((a,b)=>a.s-b.s||b.r-a.r);
+ $('hand').innerHTML=h.map(c=>`<button data-c="${S.hands[0].indexOf(c)}" ${L.includes(c)?'':'disabled'} aria-label="${RK[c.r]} of ${SU[c.s]}">${sc(c)}</button>`).join('');
+ $('score').textContent=`${TN[0]} ${S.score[0]} : ${S.score[1]} ${TN[1]}`;
+ let st='';if(S.bidder!=null)st=`Bid ${S.thani?'Thani':S.bid} by ${NM[S.bidder]} · Trump: ${S.thani?'none':S.trump==null?'not chosen':S.revealed?SU[S.trump]+' (revealed)':S.bidder==0&&S.tcard?`your face-down card is ${RK[S.tcard.r]}${SU[S.tcard.s]}`:'hidden'} · Points: you ${S.pts[0]}, them ${S.pts[1]}`;$('stat').textContent=st}
+function setCtl(){const hid=S.trump!=null&&!S.revealed&&S.tcard,hint=' <span class="sub">Available when you cannot follow suit.</span>';$('ctl').innerHTML=canAsk(0)?'<button class="b p" id="ask">Ask to see trump</button>':canRev(0)?'<button class="b p" id="rev">Reveal trump card and play it</button>':hid?(S.bidder==0?'<button class="b" disabled>Reveal trump card</button>':'<button class="b" disabled>Ask to see trump</button>')+hint:'';if(qOk())$('ctl').innerHTML+=`<button class="b" id="cot">${tm(S.bidder)==0?'Call Maru COT':'Call COT'}</button>`;render()}
+const bestSuit=h=>{let b=0,bs=-1;for(let s=0;s<4;s++){const c=h.filter(x=>x.s==s),v=c.length*3+c.reduce((a,x)=>a+x.r,0);if(v>bs){bs=v;b=s}}return b};
+const hs=h=>h.reduce((a,c)=>a+[0,0,0,.4,.8,1,2,3][c.r],0);
+async function pick(s){let c;
+ if(s==0){S.pk=true;msg('You won the bid. Click a card in your hand to place it face down as the trump card.');render();c=await new Promise(r=>{wp=r;render()});wp=null;S.pk=false}
+ else{const h=S.hands[s];c=asc(h.filter(x=>x.s==bestSuit(h)))[0]}
+ S.hands[s]=S.hands[s].filter(x=>x!==c);S.tcard=c;S.trump=c.s;S.t1=s;render()}
+async function bidRound(r){S.lab=[];const min0=r==1?14:24;
+ for(let i=1;i<=4;i++){const s=(S.dealer+3*i)%4;if(S.thani)break;S.turn=s;
+  let min=Math.max(min0,S.bid+1);const mand=r==1&&i==1,pt=S.bidder!=null&&S.bidder!=s&&tm(S.bidder)==tm(s),L=S.thani?3:S.bid>=24?2:S.bid>=20?1:0,mx=r==1?23:28;let v=0;
+  if(pt)min=Math.max(min,[20,24,29,99][L]);
+  if(pt&&min>mx&&!(r==2&&L<3)){S.lab[s]='Pass';render();if(s==0){msg(`Your partner holds the bid, and you can't outbid them at the same level. You pass.`);await sleep(1800)}else await sleep(400);continue}
+  render();
+  if(s==0){let h=mand?'':`<button class="b" data-v="0">Pass</button>`;for(let n=min;n<=mx;n++)h+=`<button class="b p" data-v="${n}">${n}</button>`;if(r==2)h+=`<button class="b p" data-v="T">Thani</button>`;
+   msg(r==1?'Your bid on the first 4 cards (20+ is Honours).':'Your bid with all 8 cards (24+ is Seniors, or call Thani).');v=await ask(h)}
+  else{await sleep(600);const cap=r==1?Math.min(23,13+Math.round(hs(S.hands[s])*1.3)):Math.min(28,14+Math.round(hs(S.hands[s])*1.1));v=min<=cap?min:(mand?min:0);if(r==2&&hs(S.hands[s])>=12)v='T'}
+  $('ctl').innerHTML='';if(v==='T'){S.thani=true;S.bid=28;S.bidder=s;S.lab[s]='Thani!'}else if(+v){S.bid=+v;S.bidder=s;S.lab[s]='Bid '+v}else S.lab[s]='Pass'}
+ S.turn=null;render()}
+async function newDeal(){
+ if(S.over){S.score=[0,0];S.over=false}
+ S.target=+$('tg').value;S.dealer=(S.dealer+3)%4;
+ Object.assign(S,{bid:13,bidder:null,trump:null,tcard:null,t1:null,revealed:false,thani:false,mustTr:null,quote:null,qfail:false,pk:false,pts:[0,0],tk:[0,0],tks:[0,0,0,0],trick:[],lab:[],turn:null});
+ const d=[];for(let s=0;s<4;s++)for(let r=0;r<8;r++)d.push({s,r});for(let i=31;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ S.hands=[0,1,2,3].map(i=>d.slice(i*4,i*4+4));S.rest=[0,1,2,3].map(i=>d.slice(16+i*4,20+i*4));render();
+ const f0=(S.dealer+3)%4;
+ if(!S.hands[f0].some(c=>pts(c)>0)){let rd=true;if(f0==0){msg('You speak first and have no point cards (J, 9, A, 10). You may demand a redeal.');rd=await ask('<button class="b p" data-v="1">Demand redeal</button><button class="b" data-v="0">Keep and bid</button>')==1;$('ctl').innerHTML=''}
+  if(rd){msg(`${NM[f0]} has no point cards and demands a redeal.`);S.dealer=(S.dealer+1)%4;await sleep(2000);return newDeal()}}
+ msg(`${NM[S.dealer]} deals. Bidding starts with ${NM[f0]}, on the dealer's right.`);await sleep(900);
+ await bidRound(1);await pick(S.bidder);
+ S.hands.forEach((h,i)=>h.push(...S.rest[i]));render();
+ if(S.hands.some((h,i)=>h.concat(i==S.bidder?[S.tcard]:[]).filter(c=>c.r==7).length==4)){msg('A player holds all four Jacks. Invalid deal, same dealer redeals.');S.dealer=(S.dealer+1)%4;await sleep(2000);return newDeal()}
+ msg('Remaining cards dealt. Second bidding round.');await sleep(900);await bidRound(2);
+ if(S.thani){if(S.tcard){S.hands[S.t1].push(S.tcard);S.tcard=null}S.trump=null}
+ else if(S.bidder!=S.t1){S.hands[S.t1].push(S.tcard);S.tcard=null;S.trump=null;render();await pick(S.bidder)}
+ render();msg(S.thani?`${NM[S.bidder]} plays Thani: no trump, must win all 8 tricks alone and leads.`:`${NM[S.bidder]} holds the bid at ${S.bid} and has placed the trump card face down.`);await sleep(1800);await playHand()}
+function ai(s){const L=legal(s),eff=S.revealed?S.trump:null,tr=s==S.bidder||S.revealed?S.trump:null,t=S.trick,l=led();
+ const low=cs=>cs.slice().sort((a,b)=>pts(a)-pts(b)||a.r-b.r)[0],nt=L.filter(c=>c.s!=tr),pool=nt.length?nt:L;
+ if(S.thani&&s!=S.bidder&&tm(s)==tm(S.bidder))return low(L);
+ if(l==null){const top=pool.filter(c=>c.r>=6);if(top.length)return top.sort((a,b)=>b.r-a.r)[0];
+  if(eff!=null&&s==S.bidder&&L.some(c=>c.s==eff)&&Math.random()<.4)return asc(L.filter(c=>c.s==eff)).pop();return low(pool)}
+ const w=winner(),wt=t.find(x=>x.seat==w),wcd=wt.card,wtr=wt.tr&&wcd.s==eff,val=t.reduce((a,x)=>a+pts(x.card),0),pw=tm(w)==tm(s);
+ const beat=L.filter(c=>wtr?(eff!=null&&c.s==eff&&c.r>wcd.r):((eff!=null&&c.s==eff&&c.s!=wcd.s)||(c.s==wcd.s&&c.r>wcd.r)));
+ if(pw)return(wcd.r>=6||wtr)?pool.slice().sort((a,b)=>pts(b)-pts(a)||a.r-b.r)[0]:low(pool);
+ if(beat.length&&(val>0||Math.random()<.6))return beat.sort((a,b)=>(a.s==eff)-(b.s==eff)||a.r-b.r)[0];return low(pool)}
+async function playHand(){
+ S.tr8=!S.thani&&S.tcard&&[0,1,2,3].filter(i=>tm(i)==tm(S.bidder)).reduce((a,i)=>a+S.hands[i].filter(c=>c.s==S.trump).length,0)+1==8;
+ let leader=S.thani?S.bidder:(S.dealer+3)%4,early=false;
+ for(let k=0;k<8&&!early;k++){S.trick=[];
+  for(let q=0;q<4;q++){const p=(leader+3*q)%4;S.turn=p;render();let c=null;
+   if(p==0){msg(S.trick.length?`Your turn. Follow ${SU[S.trick[0].card.s]} if you can.`:'You lead. Play any card.');
+    c=await new Promise(r=>{wp=r;setCtl()});wp=null;$('ctl').innerHTML=''}
+   else{await sleep(750);const val=S.trick.reduce((a,x)=>a+pts(x.card),0),opp=S.trick.length&&tm(winner())!=tm(p);
+    if(canAsk(p)&&opp&&val>0&&Math.random()<.75){callTrump(p);msg(`${NM[p]} asks to see trump. It is ${SU[S.trump]}.`);render();await sleep(1300)}
+    else if(canRev(p)&&opp&&val>0&&Math.random()<.7){c=S.tcard;S.hands[p].push(c);S.revealed=true;S.tcard=null;msg(`${NM[p]} reveals the trump card: ${SU[S.trump]}.`);render();await sleep(1300)}
+    if(!c)c=ai(p)}
+   S.hands[p]=S.hands[p].filter(x=>x!==c);S.mustTr=null;S.trick.push({seat:p,card:c,tr:S.revealed});render()}
+  await sleep(1300);const w=winner(),v=S.trick.reduce((a,x)=>a+pts(x.card),0);S.tk[tm(w)]++;S.tks[w]++;S.pts[tm(w)]+=v;leader=w;msg(`${NM[w]} wins the trick (${v} point${v==1?'':'s'}).`);S.turn=w;render();await sleep(900);
+  if(S.thani&&w!=S.bidder)early=true;if(S.quote&&tm(w)!=S.quote.team){S.qfail=true;early=true}}
+ S.trick=[];S.turn=null;finish()}
+function finish(){
+ if(S.tr8){render();msg('The bidding team held all 8 trump cards. No score: the same dealer redeals.');ask('<button class="b p" data-v="1">Redeal</button>').then(()=>{$('ctl').innerHTML='';S.dealer=(S.dealer+1)%4;newDeal()});return}
+ if(S.quote){const q=S.quote,T0=tm(S.bidder),f=S.qfail,[w,p]=q.type=='COT'?[f?1-T0:T0,2]:[f?T0:1-T0,f?2:3];return settle(w,p,`${q.type} ${f?'failed':'succeeded'}.`)}
+ const T=tm(S.bidder),ok=S.thani?S.tks[S.bidder]==8:S.pts[T]>=S.bid,tier=S.thani?[3,4]:S.bid>=20?[2,3]:[1,2];
+ if(ok)S.score[T]+=tier[0];else S.score[1-T]+=tier[1];
+ const line=S.thani?`${NM[S.bidder]} needed all 8 tricks and won ${S.tks[S.bidder]}.`:`${TN[T]} needed ${S.bid} and scored ${S.pts[T]}.`;
+ let end='';if(S.score.some(x=>x>=S.target)){S.over=true;end=S.score[0]>=S.target?' You win the match!':' The computer team wins the match.'}
+ render();msg(`${line} ${ok?'Bid made':'Bid failed'}: ${ok?TN[T]:TN[1-T]} +${ok?tier[0]:tier[1]}.${end}`);ask(`<button class="b p" data-v="1">${S.over?'New match':'Next deal'}</button>`).then(()=>{$('ctl').innerHTML='';newDeal()})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&wc){const r=wc;wc=null;r(b.dataset.v);return}
+ const c=e.target.closest('#hand button:not(:disabled)');if(c&&typeof wp=='function'){const r=wp;wp=true;r(S.hands[0][+c.dataset.c]);return}
+ if(e.target.id=='ask'&&typeof wp=='function'){callTrump(0);msg(`Trump is ${SU[S.trump]}. You must play a trump card if you have one.`);setCtl()}
+ if(e.target.id=='rev'&&typeof wp=='function'){const r=wp,c=S.tcard;S.hands[0].push(c);S.revealed=true;S.tcard=null;wp=true;$('ctl').innerHTML='';msg(`You reveal the trump card: ${SU[S.trump]}.`);r(c)}
+ if(e.target.id=='cot'&&typeof wp=='function')callQuote()});
+newDeal();
+</script></body></html>
